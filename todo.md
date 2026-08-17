@@ -8,11 +8,11 @@
 - [x] Set up ChromaDB with clean rebuild logic
 - [x] Build query retrieval pipeline with Groq / Llama 3.1
 - [x] Add multi-turn conversational memory and query rewriting in `chat_history.py`
+- [x] Add PDF document support (`PyPDFLoader`) with multi-format ingestion
 
 ---
 
 ## 🚀 In Progress / Next Up
-- [ ] Add PDF document support (`PyPDFLoader`) with page tracking
 - [ ] Add source citation metadata in chat answers
 - [ ] Build a Streamlit web chat UI with real-time streaming
 

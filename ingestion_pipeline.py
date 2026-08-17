@@ -9,29 +9,49 @@ from langchain_chroma import Chroma
 load_dotenv()
 
 def load_documents(docs_path="docs"):
-    """Load all text files from the docs directory"""
+    """Load all .txt and .pdf documents from the docs directory"""
     print(f"Loading documents from {docs_path}...")
     
     # Check if docs directory exists
     if not os.path.exists(docs_path):
-        raise FileNotFoundError(f"The directory {docs_path} does not exist. Please create it and add your company files.")
+        raise FileNotFoundError(f"The directory {docs_path} does not exist. Please create it and add your files.")
     
-    # Load all .txt files from the docs directory
-    loader = DirectoryLoader(
-        path=docs_path,
-        glob="*.txt",
-        loader_cls=TextLoader,
-        loader_kwargs={"encoding": "utf-8-sig"}
-    )
-    
-    documents = loader.load()
-    
-    if len(documents) == 0:
-        raise FileNotFoundError(f"No .txt files found in {docs_path}. Please add your company documents.")
+    documents = []
 
+    # 1. Load all .txt files
+    try:
+        txt_loader = DirectoryLoader(
+            path=docs_path,
+            glob="*.txt",
+            loader_cls=TextLoader,
+            loader_kwargs={"encoding": "utf-8-sig"}
+        )
+        txt_docs = txt_loader.load()
+        documents.extend(txt_docs)
+        print(f"Loaded {len(txt_docs)} .txt document(s).")
+    except Exception as e:
+        print(f"Note: Error or no .txt files found: {e}")
+
+    # 2. Load all .pdf files
+    try:
+        pdf_loader = DirectoryLoader(
+            path=docs_path,
+            glob="*.pdf",
+            loader_cls=PyPDFLoader
+        )
+        pdf_docs = pdf_loader.load()
+        documents.extend(pdf_docs)
+        print(f"Loaded {len(pdf_docs)} .pdf page(s).")
+    except Exception as e:
+        print(f"Note: Error or no .pdf files found: {e}")
+
+    if len(documents) == 0:
+        raise FileNotFoundError(f"No .txt or .pdf files found in {docs_path}. Please add your documents.")
+
+    print(f"Total documents/pages loaded: {len(documents)}")
     return documents
 
-def split_documents(documents, chunk_size=1000, chunk_overlap=0):
+def split_documents(documents, chunk_size=1000, chunk_overlap=100):
     """Split documents into smaller chunks with overlap"""
     print("Splitting documents into chunks...")
     
