@@ -12,7 +12,6 @@ load_dotenv()
 
 persistent_directory = "db/chroma_db"
 
-# Load embeddings and vector store
 embedding_model = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
 
 db = Chroma(
@@ -21,7 +20,6 @@ db = Chroma(
     collection_metadata={"hnsw:space": "cosine"}  
 )
 
-# Create a ChatGroq model
 model = ChatGroq(model="openai/gpt-oss-120b")
 
 chat_history = []

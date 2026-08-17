@@ -1,6 +1,6 @@
-# 📋 Project Roadmap & TODO List
+#  Project TODO List
 
-## ✅ Completed
+##  Completed
 - [x] Set up Python virtual environment (`venv`)
 - [x] Build document ingestion pipeline with `DirectoryLoader` and `utf-8-sig`
 - [x] Implement semantic chunking with `RecursiveCharacterTextSplitter`
@@ -12,13 +12,11 @@
 
 ---
 
-## 🚀 In Progress / Next Up
+##  In Progress
 - [ ] Add source citation metadata in chat answers
 - [ ] Build a Streamlit web chat UI with real-time streaming
 
 ---
 
-## 🔮 Future Enhancements
-- [ ] Implement Hybrid Search (BM25 Keyword + Dense Vector)
-- [ ] Add Cross-Encoder Re-ranking (`bge-reranker`)
+##  Future Enhancements
 - [ ] Export conversation history to file
