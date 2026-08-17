@@ -1,0 +1,20 @@
+# Secret environment variables (API Keys)
+.env
+
+# Python Virtual Environment
+venv/
+env/
+ENV/
+.venv/
+
+# Python Cache & Bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local Vector Store (can be rebuilt anytime)
+db/
+
+# System files
+.DS_Store
+Thumbs.db
