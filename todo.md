@@ -18,5 +18,5 @@
 
 ---
 
-##  Future Enhancements
+##  Future
 - [ ] Export conversation history to file

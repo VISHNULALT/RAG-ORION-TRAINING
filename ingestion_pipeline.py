@@ -9,16 +9,13 @@ from langchain_chroma import Chroma
 load_dotenv()
 
 def load_documents(docs_path="docs"):
-    """Load all .txt and .pdf documents from the docs directory"""
     print(f"Loading documents from {docs_path}...")
     
-    # Check if docs directory exists
     if not os.path.exists(docs_path):
         raise FileNotFoundError(f"The directory {docs_path} does not exist. Please create it and add your files.")
     
     documents = []
 
-    # 1. Load all .txt files
     try:
         txt_loader = DirectoryLoader(
             path=docs_path,
@@ -31,8 +28,7 @@ def load_documents(docs_path="docs"):
         print(f"Loaded {len(txt_docs)} .txt document(s).")
     except Exception as e:
         print(f"Note: Error or no .txt files found: {e}")
-
-    # 2. Load all .pdf files
+        
     try:
         pdf_loader = DirectoryLoader(
             path=docs_path,
@@ -52,7 +48,6 @@ def load_documents(docs_path="docs"):
     return documents
 
 def split_documents(documents, chunk_size=1000, chunk_overlap=100):
-    """Split documents into smaller chunks with overlap"""
     print("Splitting documents into chunks...")
     
     text_splitter = RecursiveCharacterTextSplitter(
@@ -69,12 +64,10 @@ def create_vector_store(chunks, persist_directory="db/chroma_db"):
     """Create and persist ChromaDB vector store using HuggingFace embeddings"""
     embedding_model = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
     
-    # Remove existing database for a clean rebuild (prevents duplicate chunks)
     if os.path.exists(persist_directory):
         print(f"Removing old vector store at {persist_directory} for a clean rebuild...")
         shutil.rmtree(persist_directory)
-    
-    # Create ChromaDB vector store
+
     print("--- Creating fresh vector store ---")
     vectorstore = Chroma.from_documents(
         documents=chunks,
@@ -89,11 +82,9 @@ def create_vector_store(chunks, persist_directory="db/chroma_db"):
 
 
 def main():
-    #loader = DirectoryLoader('./data', glob="**/*.pdf", loader_cls=PyPDFLoader)
     documents = load_documents(docs_path="./docs")
     chunks = split_documents(documents)
     vectorstore = create_vector_store(chunks)
-
 
 if __name__ == "__main__":
     main()
