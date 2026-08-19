@@ -41,18 +41,26 @@ def ask_question(user_question):
     else:
         search_question = user_question
     
-    retriever = db.as_retriever(search_kwargs={"k": 5})
+    retriever = db.as_retriever(search_kwargs={"k": 7})
     docs = retriever.invoke(search_question)
     
 
-    docs_text = "\n".join([f"- {doc.page_content}" for doc in docs])
+    import os
+    formatted_docs = []
+    for doc in docs:
+        src_name = os.path.basename(doc.metadata.get("source", "Unknown"))
+        page_num = doc.metadata.get("page")
+        page_tag = f" (Page {page_num + 1})" if page_num is not None else ""
+        formatted_docs.append(f"[{src_name}{page_tag}]:\n{doc.page_content}")
+
+    docs_text = "\n\n".join(formatted_docs)
     
     combined_input = f"""Based on the following documents, please answer this question: {user_question}
 
 Documents:
 {docs_text}
 
-Please provide a clear, helpful answer using only the information from these documents. If you can't find the answer in the documents, say "I don't have enough information to answer that question based on the provided documents."
+Please provide a clear, helpful answer using only the information from these documents. Whenever you reference information from a document or PDF, cite the document name and page number (e.g. [Captain_america.pdf, Page 4]). If you can't find the answer in the documents, say "I don't have enough information to answer that question based on the provided documents."
 """
     
 

@@ -2,11 +2,14 @@ import os
 import shutil
 from dotenv import load_dotenv
 from langchain_community.document_loaders import PyPDFLoader, TextLoader, DirectoryLoader
-from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_experimental.text_splitter import SemanticChunker
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_chroma import Chroma
 
 load_dotenv()
+
+def get_embedding_model(model_name="all-MiniLM-L6-v2"):
+    return HuggingFaceEmbeddings(model_name=model_name)
 
 def load_documents(docs_path="docs"):
     print(f"Loading documents from {docs_path}...")
@@ -47,26 +50,51 @@ def load_documents(docs_path="docs"):
     print(f"Total documents/pages loaded: {len(documents)}")
     return documents
 
-def split_documents(documents, chunk_size=1000, chunk_overlap=100):
-    print("Splitting documents into chunks...")
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+def split_documents(documents, embedding_model=None, breakpoint_threshold_type="percentile", breakpoint_threshold_amount=75.0, max_chunk_size=1000, chunk_overlap=100):
+    print("Splitting documents into semantic chunks using SemanticChunker...")
     
-    text_splitter = RecursiveCharacterTextSplitter(
-        chunk_size=chunk_size, 
-        chunk_overlap=chunk_overlap
+    if embedding_model is None:
+        embedding_model = get_embedding_model()
+    
+    semantic_splitter = SemanticChunker(
+        embeddings=embedding_model,
+        breakpoint_threshold_type=breakpoint_threshold_type,
+        breakpoint_threshold_amount=breakpoint_threshold_amount
     )
     
-    chunks = text_splitter.split_documents(documents)
-    print(f"Total chunks created: {len(chunks)}")
+    initial_chunks = semantic_splitter.split_documents(documents)
     
-    return chunks
+    # Secondary safety pass: if any semantic chunk is too large, split it cleanly
+    fallback_splitter = RecursiveCharacterTextSplitter(
+        chunk_size=max_chunk_size,
+        chunk_overlap=chunk_overlap,
+        separators=["\n\n", "\n", ". ", " ", ""]
+    )
+    
+    final_chunks = []
+    for chunk in initial_chunks:
+        if len(chunk.page_content) > max_chunk_size:
+            sub_chunks = fallback_splitter.split_documents([chunk])
+            final_chunks.extend(sub_chunks)
+        else:
+            final_chunks.append(chunk)
+            
+    print(f"Total semantic chunks created: {len(final_chunks)}")
+    return final_chunks
 
-def create_vector_store(chunks, persist_directory="db/chroma_db"):
+def create_vector_store(chunks, persist_directory="db/chroma_db", embedding_model=None):
     """Create and persist ChromaDB vector store using HuggingFace embeddings"""
-    embedding_model = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
+    if embedding_model is None:
+        embedding_model = get_embedding_model()
     
     if os.path.exists(persist_directory):
-        print(f"Removing old vector store at {persist_directory} for a clean rebuild...")
-        shutil.rmtree(persist_directory)
+        try:
+            print(f"Removing old vector store at {persist_directory} for a clean rebuild...")
+            shutil.rmtree(persist_directory)
+        except Exception as e:
+            print(f"Notice: Directory locked by active process, overwriting in-place ({e})")
 
     print("--- Creating fresh vector store ---")
     vectorstore = Chroma.from_documents(
@@ -82,9 +110,10 @@ def create_vector_store(chunks, persist_directory="db/chroma_db"):
 
 
 def main():
+    embedding_model = get_embedding_model()
     documents = load_documents(docs_path="./docs")
-    chunks = split_documents(documents)
-    vectorstore = create_vector_store(chunks)
+    chunks = split_documents(documents, embedding_model=embedding_model)
+    vectorstore = create_vector_store(chunks, embedding_model=embedding_model)
 
 if __name__ == "__main__":
     main()

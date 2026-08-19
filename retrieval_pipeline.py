@@ -24,7 +24,7 @@ db = Chroma(
 # Search for relevant documents
 query = "Who were the founders of Google and what was its original name?"
 
-retriever = db.as_retriever(search_kwargs={"k": 5})
+retriever = db.as_retriever(search_kwargs={"k": 7})
 
 relevant_docs = retriever.invoke(query)
 
@@ -35,13 +35,23 @@ for i, doc in enumerate(relevant_docs, 1):
     print(f"Document {i}:\n{doc.page_content}\n")
 """
 
-# Combine the query and the relevant document contents
+# Combine the query and the relevant document contents with page metadata
+import os
+formatted_docs = []
+for doc in relevant_docs:
+    src_name = os.path.basename(doc.metadata.get("source", "Unknown"))
+    page_num = doc.metadata.get("page")
+    page_tag = f" (Page {page_num + 1})" if page_num is not None else ""
+    formatted_docs.append(f"[{src_name}{page_tag}]:\n{doc.page_content}")
+
+docs_text = "\n\n".join(formatted_docs)
+
 combined_input = f"""Based on the following documents, please answer this question: {query}
 
 Documents:
-{chr(10).join([f"- {doc.page_content}" for doc in relevant_docs])}
+{docs_text}
 
-Please provide a clear, helpful answer using only the information from these documents. If you can't find the answer in the documents, say "I don't have enough information to answer that question based on the provided documents."
+Please provide a clear, helpful answer using only the information from these documents. Whenever you reference information from a document or PDF, cite the document name and page number (e.g. [Captain_america.pdf, Page 4]). If you can't find the answer in the documents, say "I don't have enough information to answer that question based on the provided documents."
 """
 
 # Create a ChatGroq model

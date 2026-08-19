@@ -15,7 +15,7 @@
    [ DirectoryLoader ] --> Loads files with utf-8-sig encoding
           │
           ▼
-   [ Text Splitter ]   --> RecursiveCharacterTextSplitter (1000 chars)
+   [ Text Splitter ]   --> SemanticChunker (Topic-shift via sentence embeddings)
           │
           ▼
    [ Embeddings ]      --> HuggingFace (all-MiniLM-L6-v2) [Local & Free]
@@ -34,13 +34,13 @@
    [ Query Embedding ] --> Converted to vector using all-MiniLM-L6-v2
           │
           ▼
-   [ Vector Search ]   --> Cosine Similarity Search in ChromaDB (Top-5 Chunks)
+   [ Vector Search ]   --> Cosine Similarity Search in ChromaDB (Top-7 Chunks)
           │
           ▼
    [ Prompt Assembly ] --> Injects retrieved context + anti-hallucination rules
           │
           ▼
-   [ Groq LLM ]        --> openai/gpt-oss-120b
+   [ Groq LLM ]        --> llama-3.3-70b-versatile
           │
           ▼
    [ Final Answer ]    --> Grounded answer based strictly on documents
