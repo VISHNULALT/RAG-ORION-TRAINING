@@ -66,7 +66,6 @@ def split_documents(documents, embedding_model=None, breakpoint_threshold_type="
     
     initial_chunks = semantic_splitter.split_documents(documents)
     
-    # Secondary safety pass: if any semantic chunk is too large, split it cleanly
     fallback_splitter = RecursiveCharacterTextSplitter(
         chunk_size=max_chunk_size,
         chunk_overlap=chunk_overlap,

@@ -3,11 +3,11 @@ import streamlit as st
 from langchain_core.messages import HumanMessage, SystemMessage, AIMessage
 from langchain_groq import ChatGroq
 
-# Import backend logic directly from your existing pipeline files
+
 from ingestion_pipeline import load_documents, split_documents, create_vector_store
 from chat_history import db
 
-# Page configuration
+
 st.set_page_config(
     page_title="RAG Document Assistant",
     page_icon="🧠",
@@ -18,14 +18,12 @@ DOCS_DIR = "docs"
 os.makedirs(DOCS_DIR, exist_ok=True)
 
 
-# ==========================================
-# 1. Sidebar: Document Management
-# ==========================================
+
 with st.sidebar:
     st.title("📂 Document Hub")
     st.caption("Manage your knowledge base")
 
-    # API Status indicator
+
     if os.getenv("GROQ_API_KEY"):
         st.success("✅ Connected to Groq LLM")
     else:
@@ -33,13 +31,13 @@ with st.sidebar:
 
     st.divider()
 
-    # Model Settings
+
     st.subheader("🤖 Model Selection")
     selected_model_name = st.selectbox(
         "Select Groq Model",
-        options=["openai/gpt-oss-120b", "openai/gpt-oss-20b"],
+        options=["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.6-27b"],
         index=0,
-        help="gpt-oss-120b is high-accuracy (120B), gpt-oss-20b is faster."
+        help="gpt-oss-120b is high-accuracy (120B), gpt-oss-20b is fast, qwen3.6-27b is balanced."
     )
     llm = ChatGroq(model=selected_model_name)
 
@@ -74,7 +72,7 @@ with st.sidebar:
 
     st.divider()
 
-    # List active documents
+
     st.subheader("Active Documents in `docs/`:")
     active_docs = os.listdir(DOCS_DIR)
     if active_docs:
@@ -85,32 +83,26 @@ with st.sidebar:
 
     st.divider()
 
-    # Retrieval Settings
     st.subheader("⚙️ Retrieval Settings")
     top_k = st.slider("Top Chunks to Retrieve (k)", min_value=1, max_value=15, value=7, step=1)
 
     st.divider()
 
-    # Clear chat button
     if st.button("🗑️ Clear Chat History", use_container_width=True):
         st.session_state.messages = []
         st.session_state.chat_history_llm = []
         st.rerun()
 
 
-# ==========================================
-# 2. Main Chat Interface
-# ==========================================
 st.title("🧠 Local RAG Assistant")
 st.markdown("Ask questions grounded strictly in your indexed documents (`.txt` and `.pdf`).")
 
-# Initialize conversation memory in session state
+
 if "messages" not in st.session_state:
     st.session_state.messages = []
 if "chat_history_llm" not in st.session_state:
     st.session_state.chat_history_llm = []
 
-# Display previous conversation messages
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
@@ -121,14 +113,13 @@ for msg in st.session_state.messages:
                     st.caption(src["content"])
                     st.divider()
 
-# Handle new user question
+
 if prompt := st.chat_input("Ask a question about your documents..."):
-    # 1. Display user query in chat
+
     st.session_state.messages.append({"role": "user", "content": prompt})
     with st.chat_message("user"):
         st.markdown(prompt)
 
-    # 2. Step 1: Question Rewriting (using recent conversation history window)
     recent_history = st.session_state.chat_history_llm[-6:]
 
     if recent_history:
@@ -142,11 +133,9 @@ if prompt := st.chat_input("Ask a question about your documents..."):
     else:
         search_query = prompt
 
-    # 3. Step 2: Vector Search in ChromaDB
     retriever = db.as_retriever(search_kwargs={"k": top_k})
     retrieved_docs = retriever.invoke(search_query)
 
-    # Format context with source and page metadata
     formatted_docs = []
     for doc in retrieved_docs:
         src_raw = doc.metadata.get("source", "Unknown")
@@ -164,14 +153,14 @@ Documents:
 Please provide a clear, helpful answer using only the information from these documents. Whenever you reference information from a document or PDF, cite the document name and page number (e.g. [Captain_america.pdf, Page 4]). If you can't find the answer in the documents, say "I don't have enough information to answer that question based on the provided documents."
 """
 
-    # 4. Step 3: Prepare LLM messages
+    
     llm_messages = [
         SystemMessage(content="You are a helpful assistant that answers questions based on provided documents and conversation history."),
     ] + recent_history + [
         HumanMessage(content=combined_input)
     ]
 
-    # 5. Step 4: Stream response live to UI
+   
     with st.chat_message("assistant"):
         response_container = st.empty()
         full_response = ""
@@ -181,7 +170,7 @@ Please provide a clear, helpful answer using only the information from these doc
             response_container.markdown(full_response + "▌")
         response_container.markdown(full_response)
 
-        # 6. Show source citations
+
         sources_data = []
         for doc in retrieved_docs:
             src_raw = doc.metadata.get("source", "Unknown")
@@ -199,7 +188,7 @@ Please provide a clear, helpful answer using only the information from these doc
                 st.caption(src["content"])
                 st.divider()
 
-    # 7. Step 5: Save conversation to history
+
     st.session_state.messages.append({
         "role": "assistant",
         "content": full_response,

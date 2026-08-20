@@ -1,69 +1,73 @@
+# RAG Pipeline & Tech Stack
+---
 
 ## Pipeline Flowchart
 
-
 ```text
-
-
+========================================================================================
+ 1. INGESTION PIPELINE (ingestion_pipeline.py)
+========================================================================================
+   [ Raw Documents ]  --> docs/*.pdf & docs/*.txt
+          │
+          ▼
+   [ Document Loaders ] --> PyPDFLoader & DirectoryLoader
+          │
+          ▼
+   [ Text Splitter ]    --> Semantic Chunker + Recursive Character Splitter
+          │
+          ▼
+   [ Embeddings ]       --> HuggingFace all-MiniLM-L6-v2 (Local)
+          │
+          ▼
+   [ Vector Database ]  --> ChromaDB (db/chroma_db)
 
 ========================================================================================
- INGESTION PIPELINE (ingestion_pipeline.py)
-========================================================================================
-   [ Raw Documents ]  --> eg: docs/Google.txt 
-          │
-          ▼
-   [ DirectoryLoader ] --> Loads files with utf-8-sig encoding
-          │
-          ▼
-   [ Text Splitter ]   --> SemanticChunker (Topic-shift via sentence embeddings)
-          │
-          ▼
-   [ Embeddings ]      --> HuggingFace (all-MiniLM-L6-v2) [Local & Free]
-          │
-          ▼
-   [ Vector Database ] --> ChromaDB (persisted at db/chroma_db)
-
-
-
-========================================================================================
- RETRIEVAL & GENERATION (retrieval_pipeline.py)
+ 2. RETRIEVAL & GENERATION (retrieval_pipeline.py)
 ========================================================================================
    [ User Query ]      
           │
           ▼
-   [ Query Embedding ] --> Converted to vector using all-MiniLM-L6-v2
+   [ Query Embedding ]  --> all-MiniLM-L6-v2
           │
           ▼
-   [ Vector Search ]   --> Cosine Similarity Search in ChromaDB (Top-7 Chunks)
+   [ Vector Search ]    --> Cosine Similarity in ChromaDB (Top-k)
           │
           ▼
-   [ Prompt Assembly ] --> Injects retrieved context + anti-hallucination rules
+   [ Prompt Assembly ]  --> Retrieved Context + Citation Rules
           │
           ▼
-   [ Groq LLM ]        --> llama-3.3-70b-versatile
+   [ Groq LLM ]         --> openai/gpt-oss-120b
           │
           ▼
-   [ Final Answer ]    --> Grounded answer based strictly on documents
-
-
-
+   [ Final Answer ]     --> Grounded Answer with Source Citations
 
 ========================================================================================
- CONVERSATIONAL MEMORY (chat_history.py)
+ 3. CONVERSATIONAL MEMORY (chat_history.py & app.py)
 ========================================================================================
-   [ Follow-up Query ] --> "Where did they meet?"
+   [ Follow-up Query ]  --> "Where did they meet?"
           │
           ▼
-   [ Query Rewriter ]  --> AI rewrites using chat history:
-                           "Where did Larry Page and Sergey Brin meet?"
+   [ Query Rewriter ]   --> AI rewrites: "Where did Larry Page and Sergey Brin meet?"
           │
           ▼
-   [ Vector Search ]   --> Searches ChromaDB with the standalone query
+   [ Vector Search ]    --> Queries ChromaDB with standalone rewritten question
           │
           ▼
-   [ Multi-turn Chat ] --> Generates answer & appends (Human + AI) to history
+   [ Multi-turn Chat ]  --> Generates answer & appends to chat history
 ========================================================================================
 ```
 
----------------------------------------------------------------------------------------------------------------------------------------------
+
+
+## Tech Stack
+
+- **Language:** Python
+- **Framework:** LangChain
+- **LLM Provider:** Groq
+- **Models:** openai/gpt-oss-120b
+- **Embeddings:** HuggingFace all-MiniLM-L6-v2
+- **Vector DB:** ChromaDB
+- **Text Chunking:** Semantic Chunker + Recursive Character Splitter
+- **Document Loaders:** PyPDFLoader (.pdf), DirectoryLoader (.txt)
+- **Frontend / UI:** Streamlit
 

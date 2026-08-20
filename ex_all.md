@@ -47,7 +47,7 @@ Our pipeline is divided into **3 distinct stages**:
                                       ▼
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │ 3. AUGMENTATION & GENERATION (ChatGroq)                                      │
-│ [Retrieved Chunks + Defensive Prompt] ──► Groq LPU (Llama/GPT-OSS) ──► Answer│
+│ [Retrieved Chunks + Defensive Prompt] ──► Groq LPU (GPT-OSS 120B) ──► Answer │
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
